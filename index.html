@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Mini CRM personal para seguir prospectos de venta por WhatsApp.">
+  <title>Prospectos</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="view-title">Hoy</h1>
+    <button id="btn-settings" class="icon-btn" type="button" aria-label="Configuración">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <main>
+    <section id="view-hoy" class="view">
+      <div id="counter" class="counter"></div>
+      <h2 class="section-title">Seguimientos pendientes</h2>
+      <ul id="list-hoy" class="list"></ul>
+    </section>
+
+    <section id="view-prospectos" class="view" hidden>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Buscar por nombre" aria-label="Buscar por nombre" autocomplete="off">
+        <div class="filter-row">
+          <select id="filter-estado" aria-label="Filtrar por estado"><option value="">Todos los estados</option></select>
+          <select id="filter-rubro" aria-label="Filtrar por rubro"><option value="">Todos los rubros</option></select>
+        </div>
+      </div>
+      <p id="list-count" class="muted small"></p>
+      <ul id="list-all" class="list"></ul>
+    </section>
+
+    <section id="view-stats" class="view" hidden>
+      <div id="stats"></div>
+    </section>
+  </main>
+
+  <button id="fab" class="fab" type="button">+ Nuevo</button>
+
+  <nav class="tabbar" aria-label="Secciones">
+    <button class="tab active" type="button" data-view="hoy" aria-current="page">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4"/></svg>
+      Hoy
+    </button>
+    <button class="tab" type="button" data-view="prospectos">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      Prospectos
+    </button>
+    <button class="tab" type="button" data-view="stats">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      Stats
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Alta / edición de prospecto -->
+  <dialog id="dlg-form" class="dlg-full" aria-labelledby="form-title">
+    <form id="form-prospecto" novalidate>
+      <div class="dlg-head">
+        <h2 id="form-title">Nuevo prospecto</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Cerrar">✕</button>
+      </div>
+      <div class="dlg-body">
+        <label class="field">
+          <span>Nombre del negocio *</span>
+          <input name="negocio" required maxlength="120" autocomplete="off">
+          <small class="error" id="err-negocio" hidden>Poné el nombre del negocio.</small>
+        </label>
+        <label class="field">
+          <span>Rubro</span>
+          <input name="rubro" list="rubros-list" maxlength="60" autocomplete="off" placeholder="Ej: Panadería">
+          <datalist id="rubros-list"></datalist>
+        </label>
+        <label class="field">
+          <span>Teléfono</span>
+          <input name="telefono" type="tel" inputmode="tel" maxlength="30" autocomplete="off" placeholder="Ej: 11 15 2345-6789">
+          <small id="tel-preview" class="muted"></small>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Estado</span>
+            <select name="estado"></select>
+          </label>
+          <label class="field">
+            <span>Último contacto</span>
+            <input name="ultimoContacto" type="date">
+          </label>
+        </div>
+        <label class="field">
+          <span>Notas</span>
+          <textarea name="notas" rows="4" maxlength="2000"></textarea>
+        </label>
+        <button id="btn-delete" class="btn btn-danger btn-block" type="button" hidden>Eliminar prospecto</button>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn btn-primary btn-grow" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Envío por WhatsApp -->
+  <dialog id="dlg-wa" class="dlg-sheet" aria-labelledby="wa-title">
+    <div id="wa-step1">
+      <h2 id="wa-title" class="sheet-title">Mensaje</h2>
+      <label class="field">
+        <span class="sr-only">Mensaje a enviar</span>
+        <textarea id="wa-text" rows="6"></textarea>
+      </label>
+      <button id="wa-open" class="btn btn-wa btn-block" type="button">Abrir WhatsApp</button>
+      <button class="btn btn-block" type="button" data-close>Cancelar</button>
+    </div>
+    <div id="wa-step2" hidden>
+      <h2 class="sheet-title">¿Le mandaste el mensaje?</h2>
+      <p id="wa-step2-text" class="muted"></p>
+      <button id="wa-yes" class="btn btn-primary btn-block" type="button">Sí, marcar contactado hoy</button>
+      <button class="btn btn-block" type="button" data-close>No</button>
+    </div>
+  </dialog>
+
+  <!-- Configuración -->
+  <dialog id="dlg-settings" class="dlg-full" aria-labelledby="settings-title">
+    <div class="dlg-head">
+      <h2 id="settings-title">Configuración</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dlg-body">
+      <form id="form-settings" novalidate>
+        <label class="field">
+          <span>Meta diaria de mensajes</span>
+          <input name="metaDiaria" type="number" inputmode="numeric" min="1" max="500">
+        </label>
+        <label class="field">
+          <span>Código de área por defecto</span>
+          <input name="codigoArea" inputmode="numeric" maxlength="4">
+          <small class="muted">Se usa cuando cargás un número sin característica (11 para CABA y GBA).</small>
+        </label>
+        <label class="field">
+          <span>Plantilla de WhatsApp</span>
+          <textarea name="plantilla" rows="5" maxlength="1000"></textarea>
+          <small class="muted">Podés usar {negocio} y {rubro}.</small>
+        </label>
+        <small class="error" id="err-settings" hidden></small>
+        <button class="btn btn-primary btn-block" type="submit">Guardar configuración</button>
+      </form>
+
+      <h3 class="section-title">Backup</h3>
+      <p class="muted small">Exportá seguido y guardá el archivo en Drive o mandátelo a vos mismo por WhatsApp.</p>
+      <button id="btn-export" class="btn btn-block" type="button">Exportar backup (JSON)</button>
+      <button id="btn-import" class="btn btn-block" type="button">Importar backup</button>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+
+      <h3 class="section-title">Datos de prueba</h3>
+      <button id="btn-demo-settings" class="btn btn-block" type="button" data-demo>Cargar datos de prueba</button>
+      <p id="storage-mode" class="muted small"></p>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
